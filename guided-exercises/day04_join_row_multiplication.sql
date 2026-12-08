@@ -80,3 +80,69 @@ LEFT JOIN orders_aggregated
     ON customers.customer_id = orders_aggregated.customer_id
 LEFT JOIN support_tickets_aggregated
     ON customers.customer_id = support_tickets_aggregated.customer_id;
+
+
+-- Objective: Modify an earlier query to use COUNT(DISTINCT...)
+-- for orders and support tickets to investigate how these
+-- changes impact the query.
+
+SELECT
+    customers.customer_id,
+    customers.customer_name,
+    COUNT(DISTINCT orders.order_id),
+    SUM(orders.order_amount),
+    COUNT(DISTINCT support_tickets.ticket_id)
+FROM customers
+LEFT JOIN orders 
+    ON customers.customer_id = orders.customer_id
+LEFT JOIN support_tickets
+    ON customers.customer_id = support_tickets.customer_id
+GROUP BY customers.customer_id;
+
+-- Objective: Write a query that summarizes the orders 
+-- table by customer.
+
+SELECT
+    customer_id,
+    COUNT(order_id) AS total_orders,
+    SUM(order_amount) AS total_spend
+FROM orders
+GROUP BY customer_id;
+
+-- Objective: Write a query that summarizes the support_tickets
+-- table by customer, returning customer_id and total_tickets.
+
+SELECT
+    customer_id,
+    COUNT(ticket_id) AS total_tickets
+FROM support_tickets
+GROUP BY customer_id;
+
+-- Objective: Combine the above two queries, summarize
+-- orders and support_tickets, using CTEs.
+
+WITH orders_summarized AS (
+    SELECT 
+        customer_id,
+        COUNT(order_id) AS total_orders,
+        SUM(order_amount) AS total_spend
+    FROM orders
+    GROUP BY customer_id
+),
+support_tickets_summarized AS (
+    SELECT
+        customer_id,
+        COUNT(ticket_id) AS total_tickets
+    FROM support_tickets
+    GROUP BY customer_id
+)
+SELECT
+    customers.customer_id,
+    COALESCE(orders_summarized.total_orders, 0) AS total_orders,
+    COALESCE(orders_summarized.total_spend, 0) AS total_spend,
+    COALESCE(support_tickets_summarized.total_tickets, 0) AS total_tickets
+FROM customers
+LEFT JOIN orders_summarized
+    ON customers.customer_id = orders_summarized.customer_id
+LEFT JOIN support_tickets_summarized
+    ON customers.customer_id = support_tickets_summarized.customer_id;
